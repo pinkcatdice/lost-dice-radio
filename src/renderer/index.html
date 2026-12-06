@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://i.ytimg.com https://pic.rutube.ru https://pic.rtbcdn.su https://pic.rutubelist.ru; media-src 'self' ldc-media: blob:; connect-src 'self'; worker-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Lost Dice Radio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-starting>
+  <div class="ambient" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-mark" src="assets/ldc-wordmark.svg" alt="Lost Dice Club" draggable="false">
+      <span class="brand-label">Radio</span>
+      <button id="toggle-queue" class="queue-toggle" type="button" aria-controls="queue" aria-expanded="false" inert>
+        <span>Очередь</span><span id="queue-count" hidden></span>
+      </button>
+    </div>
+    <nav class="navigation" aria-label="Разделы приложения" inert>
+      <button id="nav-library" class="nav active" aria-current="page">Медиатека</button>
+      <button id="nav-browser" class="nav">Браузер</button>
+      <button id="nav-bookmarks" class="nav">Закладки</button>
+    </nav>
+    <div class="top-actions">
+      <button id="toggle-mixer" class="mixer-toggle" aria-controls="mixer" aria-expanded="false" title="Открыть настройки трансляции" inert>
+        <span class="status-dot" aria-hidden="true"></span><span>Трансляция</span><span id="air-channel" hidden></span>
+      </button>
+      <div class="window-controls" role="group" aria-label="Управление окном">
+        <button id="window-minimize" type="button" title="Свернуть" aria-label="Свернуть"><span aria-hidden="true"></span></button>
+        <button id="window-maximize" type="button" title="Развернуть" aria-label="Развернуть"><span aria-hidden="true"></span></button>
+        <button id="window-close" type="button" title="Закрыть" aria-label="Закрыть"><span aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace" inert>
+    <aside id="queue" class="queue" aria-labelledby="queue-title" hidden>
+      <div class="panel-heading">
+        <h2 id="queue-title">Очередь</h2>
+        <button id="close-queue" class="icon-button" type="button" title="Закрыть очередь" aria-label="Закрыть очередь">×</button>
+      </div>
+      <div class="row queue-actions">
+        <button id="queue-play" class="primary" type="button" disabled>Воспроизвести</button>
+        <button id="queue-repeat" class="icon-button" type="button" title="Повтор очереди" aria-label="Повтор очереди" aria-pressed="false">
+          <svg class="repeat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3m3 5.5V15a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg>
+        </button>
+      </div>
+      <div id="queue-list" class="queue-list"></div>
+      <button id="queue-clear" class="text-button" type="button" hidden>Очистить очередь</button>
+    </aside>
+    <main>
+      <section id="library-page" class="page collection-page" aria-labelledby="library-heading">
+        <div id="library-overview">
+          <div class="folder-navigation row">
+            <button id="folders-back" class="back-button" hidden><span aria-hidden="true">←</span> Медиатека</button>
+            <span id="folder-drop-out" hidden>Вынести из папки</span>
+          </div>
+          <div class="page-heading">
+            <h1 id="library-heading">Медиатека</h1>
+            <div class="row">
+              <button id="create-playlist" class="primary">Создать плейлист</button>
+              <button id="create-folder">Создать папку</button>
+              <details id="folder-menu" class="action-menu" hidden>
+                <summary aria-label="Действия с папкой" title="Действия с папкой"></summary>
+                <div class="menu-content">
+                  <button id="rename-folder">Переименовать папку…</button>
+                  <button id="delete-folder" class="danger">Удалить папку…</button>
+                </div>
+              </details>
+              <details id="library-menu" class="action-menu">
+                <summary aria-label="Импорт и экспорт" title="Импорт и экспорт"></summary>
+                <div class="menu-content">
+                  <button id="import">Импортировать…</button>
+                  <button id="export">Экспортировать…</button>
+                  <button id="kenku-export">Экспортировать для Kenku…</button>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div id="playlist-grid" class="collection-list"></div>
+        </div>
+
+        <section id="playlist-detail" aria-labelledby="playlist-title" hidden>
+          <button id="library-back" class="back-button"><span aria-hidden="true">←</span> Все плейлисты</button>
+          <div class="page-heading playlist-heading">
+            <h1 id="playlist-title"></h1>
+            <div class="row playlist-actions">
+              <button id="add-files" class="primary">Добавить файлы</button>
+              <button id="add-web" title="Добавить видео YouTube или веб-ссылку">Добавить ссылку</button>
+              <details id="playlist-menu" class="action-menu">
+                <summary aria-label="Действия с плейлистом" title="Действия с плейлистом"></summary>
+                <div class="menu-content">
+                  <button id="rename-playlist">Переименовать…</button>
+                  <button id="style-playlist">Цвет и папка…</button>
+                  <button id="delete-playlist" class="danger">Удалить плейлист…</button>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div id="track-list" class="collection-list"></div>
+        </section>
+      </section>
+
+      <section id="browser-page" class="page browser-page" aria-label="Встроенный браузер" hidden>
+        <div class="browser-tabs">
+          <div id="browser-tab-list" class="browser-tab-list" role="group" aria-label="Вкладки браузера"></div>
+          <button id="new-browser-tab" class="icon-button" type="button" title="Новая вкладка" aria-label="Новая вкладка">+</button>
+        </div>
+        <div class="browser-toolbar">
+          <div class="browser-nav">
+            <button id="back" class="icon-button" type="button" title="Назад" aria-label="Назад" disabled>←</button>
+            <button id="forward" class="icon-button" type="button" title="Вперёд" aria-label="Вперёд" disabled>→</button>
+            <button id="reload" class="icon-button" type="button" title="Обновить" aria-label="Обновить" disabled>↻</button>
+          </div>
+          <form id="address-form">
+            <input id="address" type="text" placeholder="Введите адрес сайта" aria-label="Адрес страницы" spellcheck="false" autocomplete="off">
+            <button type="submit" class="icon-button" title="Перейти" aria-label="Перейти"><span aria-hidden="true">↵</span></button>
+          </form>
+          <button id="bookmark-current" class="icon-button" title="Сохранить закладку" aria-label="Сохранить закладку" disabled>☆</button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="capture-browser" class="capture-button" title="Включить захват звука вкладки" aria-pressed="false" disabled>
+            <span class="audio-icon" aria-hidden="true">▂▅▃</span><span id="capture-label">Звук вкладки</span>
+          </button>
+        </div>
+        <span id="browser-title" class="visually-hidden" role="status">Встроенный браузер</span>
+        <div id="browser-slot">
+          <div class="browser-empty">
+            <div class="empty-mark" aria-hidden="true"><img src="assets/ldc-die.svg" alt=""></div>
+            <h1>Откройте сайт</h1>
+            <div class="row">
+              <button id="open-youtube">YouTube <span aria-hidden="true">↗</span></button>
+              <button id="open-w2g">Watch2Gether <span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="bookmarks-page" class="page collection-page" aria-labelledby="bookmarks-heading" hidden>
+        <div class="page-heading"><h1 id="bookmarks-heading">Закладки</h1><button id="new-bookmark" class="primary">Добавить закладку</button></div>
+        <div id="bookmark-list" class="collection-list"></div>
+      </section>
+      <div id="toast" role="status" hidden></div>
+    </main>
+
+    <aside id="mixer" class="mixer" aria-labelledby="mixer-title" hidden>
+      <div class="panel-heading">
+        <h2 id="mixer-title">Трансляция</h2>
+        <button id="close-mixer" class="icon-button" title="Закрыть настройки трансляции" aria-label="Закрыть настройки трансляции">×</button>
+      </div>
+      <section class="panel-section" aria-labelledby="discord-heading">
+        <div class="section-heading"><h3 id="discord-heading">Discord</h3><span id="voice-status" class="muted">Вне канала</span></div>
+        <details id="bot-settings" class="bot-settings" open>
+          <summary id="bot-status">Бот не подключён</summary>
+          <form id="bot-form">
+            <label>Токен бота<input id="token" type="password" placeholder="Вставьте токен" autocomplete="off" spellcheck="false"></label>
+            <label class="check"><input id="remember" type="checkbox" checked> Запомнить токен</label>
+            <button id="connect" class="primary full" type="submit">Подключить бота</button>
+          </form>
+          <p id="token-hint" class="note">Токен сохраняется в зашифрованном виде.</p>
+          <button id="forget" class="text-button" type="button">Отключить и забыть токен</button>
+        </details>
+        <button id="reconnect" class="full" type="button" hidden>Переподключить бота</button>
+        <div id="voice-controls" hidden>
+          <label>Сервер<select id="guild"><option value="">Подключите бота</option></select></label>
+          <label>Голосовой канал<select id="channel"><option value="">Выберите сервер</option></select></label>
+          <div class="row voice-actions"><button id="join" class="primary" disabled>Войти</button><button id="leave" disabled>Выйти</button></div>
+        </div>
+      </section>
+      <section class="panel-section" aria-labelledby="audio-heading">
+        <div class="section-heading"><h3 id="audio-heading">Звук</h3><span id="source-label" class="muted">Нет источника</span></div>
+        <label class="slider-label">В Discord <span id="send-value">80%</span><input id="send-volume" type="range" min="0" max="100" value="80"></label>
+        <div class="meter" aria-hidden="true"><div id="meter-fill"></div></div>
+        <label class="check"><input id="monitor" type="checkbox" checked> Слушать на этом компьютере</label>
+        <label class="slider-label">Мониторинг <span id="monitor-value">50%</span><input id="monitor-volume" type="range" min="0" max="100" value="50"></label>
+      </section>
+      <section class="panel-section" aria-labelledby="transition-heading">
+        <h3 id="transition-heading">Переход между треками</h3>
+        <label class="slider-label">Длительность фейда <span id="fade-value">2 с</span><input id="fade-seconds" type="range" min="0" max="8" step="0.5" value="2"></label>
+        <p class="note">Следующее видео готовится заранее, примерно за 30 секунд до перехода.</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer id="player" class="player" aria-label="Плеер медиатеки" inert>
+    <div class="now-playing">
+      <span class="item-icon" aria-hidden="true">
+        <svg class="track-emblem" viewBox="0 0 24 24">
+          <path d="M10 17V5.5l10-2V15M10 9l10-2"/>
+          <ellipse cx="7" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/>
+        </svg>
+      </span>
+      <div class="now-info"><strong id="now-title">Выберите трек</strong><span id="now-subtitle"></span></div>
+    </div>
+    <div class="player-center">
+      <div class="transport" role="group" aria-label="Управление воспроизведением">
+        <button id="stop" class="icon-button" title="Остановить" aria-label="Остановить"><span class="glyph-stop" aria-hidden="true"></span></button>
+        <button id="prev" class="icon-button" title="Предыдущий трек" aria-label="Предыдущий трек"><span class="glyph-skip" aria-hidden="true"></span></button>
+        <button id="play" class="icon-button primary" title="Воспроизвести" aria-label="Воспроизвести">
+          <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="play-symbol" d="M8 5.7a1 1 0 0 1 1.52-.86l10.18 6.3a1 1 0 0 1 0 1.72l-10.18 6.3A1 1 0 0 1 8 18.3z"/>
+            <g class="pause-symbol"><rect x="6.25" y="5" width="4" height="14" rx="1.75"/><rect x="13.75" y="5" width="4" height="14" rx="1.75"/></g>
+          </svg>
+        </button>
+        <button id="next" class="icon-button" title="Следующий трек" aria-label="Следующий трек"><span class="glyph-skip" aria-hidden="true"></span></button>
+        <button id="repeat" class="icon-button" title="Повтор плейлиста" aria-label="Повтор плейлиста" aria-pressed="false">
+          <svg class="repeat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3m3 5.5V15a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/></svg>
+        </button>
+        <button id="repeat-one" class="icon-button" title="Повтор одного трека" aria-label="Повтор одного трека" aria-pressed="false">
+          <svg class="repeat-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 10.5V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3m3 5.5V15a4 4 0 0 1-4 4H4m3-3-3 3 3 3"/>
+            <path d="m10.6 11 1.6-1.2v4.6"/>
+          </svg>
+        </button>
+      </div>
+      <div class="seek-row">
+        <span id="elapsed">0:00</span>
+        <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Позиция воспроизведения" disabled>
+        <span id="duration">0:00</span>
+      </div>
+    </div>
+    <span id="player-pending" class="player-pending" role="status" hidden></span>
+    <span id="audio-state" class="visually-hidden" role="status"></span>
+  </footer>
+
+  <section id="startup" class="startup" aria-labelledby="startup-title">
+    <div class="startup-card">
+      <div class="empty-mark" aria-hidden="true"><img src="assets/ldc-die.svg" alt=""></div>
+      <div role="status" class="startup-copy">
+        <h1 id="startup-title">Загружаем медиатеку</h1>
+        <p id="startup-detail" class="muted">Открываем папки, плейлисты, треки и закладки.</p>
+      </div>
+      <div id="startup-progress" class="startup-progress" aria-hidden="true"></div>
+      <button id="startup-retry" class="primary" type="button" hidden>Повторить</button>
+    </div>
+  </section>
+
+  <dialog id="edit-dialog" aria-labelledby="dialog-title">
+    <form id="edit-form">
+      <h2 id="dialog-title"></h2>
+      <label>Название<input id="edit-title" required maxlength="500"></label>
+      <label id="edit-url-label">Адрес<input id="edit-url" placeholder="https://" maxlength="8192"></label>
+      <section id="link-preview" class="link-preview" aria-label="Предпросмотр ссылки" hidden>
+        <div class="link-preview-media" id="link-preview-media">
+          <img id="link-preview-poster" alt="" draggable="false" referrerpolicy="no-referrer" hidden>
+          <button id="link-preview-play" type="button" class="icon-button primary" title="Смотреть предпросмотр" aria-label="Смотреть предпросмотр">▶</button>
+        </div>
+        <div class="link-preview-caption">
+          <div class="item-copy"><strong id="link-preview-title"></strong><small id="link-preview-status" role="status"></small></div>
+          <button id="link-preview-close" type="button" class="icon-button" title="Вернуться к обложке" aria-label="Вернуться к обложке" hidden>×</button>
+        </div>
+      </section>
+      <div class="row end"><button id="edit-cancel" type="button">Отмена</button><button class="primary" type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+  <dialog id="playlist-properties" aria-labelledby="properties-title">
+    <form id="properties-form">
+      <h2 id="properties-title">Цвет и папка</h2>
+      <label>Папка<select id="playlist-folder"></select></label>
+      <div class="row playlist-color-picker">
+        <label class="check"><input id="custom-color" type="checkbox"> Свой цвет</label>
+        <input id="playlist-color" type="color" value="#7f3fe4" aria-label="Цвет плейлиста">
+      </div>
+      <div class="row end"><button id="properties-cancel" type="button">Отмена</button><button class="primary" type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>

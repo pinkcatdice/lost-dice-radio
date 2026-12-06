@@ -1,0 +1,72 @@
+{
+  "name": "lost-dice-radio",
+  "productName": "Lost Dice Radio",
+  "version": "0.7.1",
+  "description": "Музыкальный пульт Lost Dice Club для Discord",
+  "author": "Lost Dice Club",
+  "private": true,
+  "main": "dist/main.cjs",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:desktop": "npm run build && node tests/desktop.mjs",
+    "test:packaged": "node tests/packaged-cdp.mjs",
+    "package": "npm run build && electron-builder --win dir",
+    "dist:win": "npm run build && electron-builder --win portable",
+    "dist:mac": "npm run build && electron-builder --mac zip --arm64 --x64 --publish never",
+    "kenku": "tsx scripts/kenku-bridge.ts"
+  },
+  "dependencies": {
+    "@discordjs/voice": "0.19.2",
+    "@snazzah/davey": "0.1.10",
+    "discord.js": "14.28.1",
+    "opusscript": "0.1.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.65.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  },
+  "build": {
+    "appId": "club.lostdice.radio",
+    "asar": true,
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/*.node",
+      "**/opusscript/build/**"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "src/renderer/assets/ldc-die.ico",
+      "signExecutable": false
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "icon": "src/renderer/assets/ldc-die.icns",
+      "category": "public.app-category.music",
+      "minimumSystemVersion": "13.0"
+    },
+    "artifactName": "Lost-Dice-Radio-${version}-${arch}.${ext}"
+  }
+}
