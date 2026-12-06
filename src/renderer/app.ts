@@ -59,6 +59,24 @@ api.onWindowState(expanded => {
   maximize.title = label;
   maximize.setAttribute('aria-label', label);
 });
+let updateReady = false;
+api.onUpdate(update => {
+  $('update-banner').hidden = update.state === 'idle';
+  if (update.state === 'idle') return;
+  const action = button('update-action');
+  const progress = $<HTMLProgressElement>('update-progress');
+  const downloading = update.state === 'downloading';
+  updateReady = update.state === 'ready';
+  action.hidden = downloading;
+  action.textContent = updateReady ? 'Установить и перезапустить' : 'Обновить приложение';
+  progress.hidden = !downloading;
+  if (downloading) progress.value = update.percent;
+  const message = downloading ? 'Загружается обновление'
+    : updateReady ? update.failed ? 'Установка не началась. Попробуйте ещё раз.' : `Версия ${update.version} готова к установке`
+    : update.failed ? 'Обновление не загрузилось. Попробуйте ещё раз.' : `Доступна версия ${update.version}`;
+  if ($('update-message').textContent !== message) $('update-message').textContent = message;
+});
+click('update-action', () => updateReady ? api.installUpdate() : api.downloadUpdate());
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = '') { const e = document.createElement(tag); e.className = className; e.textContent = text; return e; }
 function smallButton(text: string, title: string, fn: () => unknown, className = '') {
   const b = el('button', className, text);

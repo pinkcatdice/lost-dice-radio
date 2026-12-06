@@ -4,7 +4,9 @@ Desktop-приложение для Windows и macOS для музыкальны
 
 ## Запуск
 
-Распакуйте весь архив `Lost-Dice-Radio-0.7.1-Windows.zip` и откройте `Lost Dice Radio.exe` в папке `Lost Dice Radio`. Сборка для Windows 10/11 x64 работает без установки Node.js. Приложение без цифровой подписи.
+Для Windows 10/11 x64 скачайте `Lost-Dice-Radio-Setup-…-x64.exe` из последнего релиза и запустите установщик. Приложение работает без Node.js. [Загрузки на GitHub](https://github.com/pinkcatdice/lost-dice-radio/releases/latest)
+
+Установленная версия проверяет GitHub после запуска и периодически во время работы. Когда появится новая версия, нажмите **Обновить приложение**, дождитесь загрузки и выберите **Установить и перезапустить**. Чтобы получать обновления после использования ZIP 0.7.1, один раз установите актуальную версию через Setup. [Портативная версия 0.7.1](https://github.com/pinkcatdice/lost-dice-radio/releases/tag/v0.7.1)
 
 Для macOS 13 и новее выберите `Lost-Dice-Radio-0.6.0-macOS-arm64.zip` для Apple Silicon или `Lost-Dice-Radio-0.6.0-macOS-x64.zip` для Intel. Распакуйте архив в Finder, перенесите `Lost Dice Radio.app` в «Программы» и откройте. Сборки имеют локальную подпись ad hoc и распространяются без notarization Apple. Если macOS сообщит, что разработчик не подтверждён, после первой попытки запуска откройте **Системные настройки → Конфиденциальность и безопасность → Всё равно открыть**. [Инструкция Apple](https://support.apple.com/ru-ru/102445)
 
@@ -96,7 +98,11 @@ npm run dist:win
 npm run test:packaged
 ```
 
-`npm run package` собирает папку `release/win-unpacked`. Команда `npm run dist:win` дополнительно требует работающий компилятор NSIS для самораспаковывающегося EXE.
+`npm run package` собирает папку `release/win-unpacked`. `npm run dist:win` собирает установщик NSIS x64 для обновлений через GitHub.
+
+### Публикация версии для Windows
+
+Обновите версию в `package.json` и `package-lock.json` через `npm version <версия> --no-git-tag-version`. Выполните `npm ci`, `npm run typecheck`, `npm test` и `npm run dist:win`. Отправьте коммит и тег `v<версия>` на GitHub. В один публичный GitHub Release поместите установщик `Lost-Dice-Radio-Setup-…-x64.exe`, его `.blockmap` и `latest.yml` из одной сборки. Для плашки в приложении нужен опубликованный релиз с этими файлами.
 
 `npm test`: реальные структуры сериализации Kenku, прямой/обратный перенос, порядок и ID, пропуск секретов, повреждённые данные, опасные URL, ограничение аудиоочереди, PCM, Opus и загрузка DAVE.
 

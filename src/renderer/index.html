@@ -34,6 +34,12 @@
     </div>
   </header>
 
+  <div id="update-banner" class="update-banner" aria-label="Обновление приложения" hidden>
+    <span id="update-message" role="status"></span>
+    <progress id="update-progress" aria-label="Загрузка обновления" max="100" hidden></progress>
+    <button id="update-action" type="button">Обновить приложение</button>
+  </div>
+
   <div class="workspace" inert>
     <aside id="queue" class="queue" aria-labelledby="queue-title" hidden>
       <div class="panel-heading">

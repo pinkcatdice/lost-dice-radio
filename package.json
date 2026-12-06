@@ -1,9 +1,13 @@
 {
   "name": "lost-dice-radio",
   "productName": "Lost Dice Radio",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Музыкальный пульт Lost Dice Club для Discord",
   "author": "Lost Dice Club",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pinkcatdice/lost-dice-radio.git"
+  },
   "private": true,
   "main": "dist/main.cjs",
   "engines": {
@@ -17,7 +21,7 @@
     "test:desktop": "npm run build && node tests/desktop.mjs",
     "test:packaged": "node tests/packaged-cdp.mjs",
     "package": "npm run build && electron-builder --win dir",
-    "dist:win": "npm run build && electron-builder --win portable",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
     "dist:mac": "npm run build && electron-builder --mac zip --arm64 --x64 --publish never",
     "kenku": "tsx scripts/kenku-bridge.ts"
   },
@@ -25,6 +29,7 @@
     "@discordjs/voice": "0.19.2",
     "@snazzah/davey": "0.1.10",
     "discord.js": "14.28.1",
+    "electron-updater": "6.8.11",
     "opusscript": "0.1.1",
     "zod": "4.6.7"
   },
@@ -54,10 +59,21 @@
     ],
     "win": {
       "target": [
-        "portable"
+        "nsis"
       ],
       "icon": "src/renderer/assets/ldc-die.ico",
-      "signExecutable": false
+      "signExecutable": false,
+      "publish": {
+        "provider": "github",
+        "owner": "pinkcatdice",
+        "repo": "lost-dice-radio",
+        "releaseType": "release"
+      }
+    },
+    "nsis": {
+      "artifactName": "Lost-Dice-Radio-Setup-${version}-${arch}.${ext}",
+      "oneClick": true,
+      "perMachine": false
     },
     "mac": {
       "target": [

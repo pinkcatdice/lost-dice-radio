@@ -2,4 +2,8 @@ node_modules/
 dist/
 release/
 test-results/
+work/
+.env
+.env.*
+token.bin
 *.log

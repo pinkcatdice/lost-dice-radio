@@ -2,6 +2,8 @@ import { app, BrowserWindow, ipcMain, session, protocol, dialog, Menu, Tray, nat
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { readFile, writeFile, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { autoUpdater } from 'electron-updater';
 import { z } from 'zod';
 import { Storage } from './storage';
 import { DiscordOutput } from './discord';
@@ -10,7 +12,8 @@ import { Tabs } from './tabs';
 import { localMedia } from './local-media';
 import { videoMetadata, videoPalette } from './video-preview';
 import { videoPreviewPage } from '../shared/video';
-import type { BrowserTabId, LibraryLoadError, StartupResult } from '../shared/api';
+import { createUpdates } from './updates';
+import type { BrowserTabId, LibraryLoadError, StartupResult, UpdateStatus } from '../shared/api';
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'ldc-media', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
 const testMode = !app.isPackaged && process.env.LDC_TEST === '1';
@@ -109,6 +112,15 @@ async function start() {
     event.preventDefault();
     win.hide();
   });
+  const sendUpdate = (status: UpdateStatus) => {
+    if (!win.isDestroyed()) win.webContents.send('app-update', status);
+  };
+  const updates = process.platform === 'win32' && app.isPackaged && existsSync(path.join(process.resourcesPath, 'app-update.yml'))
+    ? createUpdates(autoUpdater, sendUpdate, installing => { quitting = installing; })
+    : undefined;
+  handle('update-download', () => updates?.download());
+  handle('update-install', () => updates?.install());
+  win.webContents.on('did-finish-load', () => { if (updates) sendUpdate(updates.current()); });
   tabs = new Tabs(win, remoteSession);
   const trusted = win.webContents.session;
   trusted.setPermissionCheckHandler((wc, permission) => wc === win.webContents && permission === 'display-capture');
@@ -248,6 +260,10 @@ async function start() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'Приложение', submenu: [{ role: 'quit', label: 'Выход' }] }, { label: 'Правка', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] }, { label: 'Вид', submenu: [{ role: 'togglefullscreen' }, ...(!app.isPackaged ? [{ role: 'toggleDevTools' as const }] : [])] }]));
   win.on('closed', () => { tabs.dispose(); void discord.disconnect(); });
   await win.loadURL(uiURL); win.show();
+  if (updates) {
+    setTimeout(() => { void updates.check(); }, 12000).unref();
+    setInterval(() => { void updates.check(); }, 4 * 60 * 60 * 1000).unref();
+  }
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

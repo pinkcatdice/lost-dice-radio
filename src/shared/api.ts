@@ -6,6 +6,10 @@ export type VoiceTarget = { guildId: string; channelId: string };
 export type AppStatus = { bot?: string; voice?: string; inVoice?: boolean; voiceTarget?: VoiceTarget; error?: string };
 export type AmbientPalette = { left: string; right: string };
 export type WindowAction = 'minimize' | 'toggle-maximize' | 'close';
+export type UpdateStatus =
+  | { state: 'idle' }
+  | { state: 'available' | 'ready'; version: string; failed?: boolean }
+  | { state: 'downloading'; version: string; percent: number };
 export type BrowserTabId = 'browser' | `tab:${number}`;
 export type BrowserSelection = BrowserTabId | 'playing';
 export type TabSource = BrowserTabId | number;
@@ -18,6 +22,9 @@ export type VideoMetadata = { title: string; poster?: string };
 export interface API {
   windowAction(action: WindowAction): Promise<void>;
   onWindowState(callback: (expanded: boolean) => void): () => void;
+  onUpdate(callback: (status: UpdateStatus) => void): () => void;
+  downloadUpdate(): Promise<void>;
+  installUpdate(): Promise<void>;
   load(): Promise<StartupResult>;
   save(library: Library): Promise<void>;
   addFiles(): Promise<Track[]>;

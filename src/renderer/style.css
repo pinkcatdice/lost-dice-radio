@@ -148,6 +148,19 @@ button:disabled:hover { background: inherit; }
 .mixer-toggle[aria-expanded=true] { background: var(--tint); border-color: var(--accent-border); }
 .status-dot { flex: 0 0 7px; height: 7px; border: 1px solid #858585; border-radius: 50%; }
 .mixer-toggle.connected .status-dot { background: var(--ldc-pink); border-color: var(--ldc-pink); }
+.update-banner {
+  display: flex;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 3px 14px;
+  color: var(--foreground);
+  background: linear-gradient(105deg, #23182c, #392345 52%, #23182c);
+  border-bottom: 1px solid var(--accent-border);
+}
+.update-banner button { min-height: 28px; padding-block: 3px; color: var(--ldc-pink); border-color: var(--accent-border); }
+.update-banner progress { width: 110px; height: 8px; accent-color: var(--ldc-pink); }
 #air-channel { max-width: 150px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .window-controls { display: flex; flex-shrink: 0; align-items: center; gap: 2px; padding-left: 8px; border-left: 1px solid var(--line); }
 .window-controls button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-color: transparent; background: transparent; color: var(--muted); }
