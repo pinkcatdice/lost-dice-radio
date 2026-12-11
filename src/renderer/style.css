@@ -188,11 +188,12 @@ main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height:
 .collection-list > :last-child { border-bottom: 0; border-radius: 0 0 10px 10px; }
 .collection-list > :only-child { border-radius: 10px; }
 .collection-item, .track { display: flex; align-items: center; min-height: 59px; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-button.collection-item { width: 100%; text-align: left; border-width: 0 0 1px; border-radius: 0; background: transparent; white-space: normal; }
-button.collection-item:hover { background: var(--hover); }
+.collection-row { gap: 4px; padding: 0 12px 0 0; }
+.collection-open { display: flex; flex: 1; min-width: 0; min-height: 58px; align-items: center; gap: 12px; padding: 8px 12px; border: 0; text-align: left; background: transparent; }
+.collection-open:focus-visible { outline-offset: -3px; }
 .item-icon { display: grid; place-items: center; flex: 0 0 34px; height: 34px; background: linear-gradient(#50385875, #3727408f); color: var(--ldc-pink); border-radius: 8px; box-shadow: var(--glass-inset); font-size: 16px; }
-.collection-item[data-colored] .item-icon { background: color-mix(in srgb, var(--playlist-color) 30%, var(--background)); color: #fff; box-shadow: inset 3px 0 var(--playlist-color); }
 .collection-item .folder-icon { color: var(--foreground); background: var(--tint); }
+.collection-item[data-colored] .item-icon { background: color-mix(in srgb, var(--collection-color) 30%, var(--background)); color: #fff; box-shadow: inset 3px 0 var(--collection-color); }
 .folder-icon::before { content: ''; width: 15px; height: 11px; border: 1.5px solid currentColor; border-radius: 2px; }
 .folder-icon::after { content: ''; width: 7px; height: 3px; border: 1.5px solid currentColor; border-bottom: 0; border-radius: 2px 2px 0 0; position: absolute; transform: translate(-4px,-7px); }
 .playlist-color-picker { justify-content: space-between; }

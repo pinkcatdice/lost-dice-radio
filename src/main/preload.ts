@@ -12,6 +12,7 @@ const api: API = {
   onUpdate: callback => listen('app-update', callback),
   downloadUpdate: () => invoke('update-download'), installUpdate: () => invoke('update-install'),
   load: () => invoke('load'), save: data => invoke('save', data), addFiles: () => invoke('files'), media: id => invoke('media', id),
+  releaseMedia: url => invoke('media-release', url),
   importLibrary: () => invoke('import'), exportLibrary: kenku => invoke('export', kenku),
   connect: (token, remember) => invoke('connect', token, remember), reconnect: () => invoke('reconnect'), channels: id => invoke('channels', id),
   join: (g, c) => invoke('join', g, c), leave: () => invoke('leave'), logout: forget => invoke('logout', forget),

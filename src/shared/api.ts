@@ -29,6 +29,7 @@ export interface API {
   save(library: Library): Promise<void>;
   addFiles(): Promise<Track[]>;
   media(id: string): Promise<string>;
+  releaseMedia(url: string): Promise<void>;
   importLibrary(): Promise<{ library: Library; warnings: string[] } | null>;
   exportLibrary(kenku: boolean): Promise<string[]>;
   connect(token: string, remember: boolean): Promise<Choice[]>;

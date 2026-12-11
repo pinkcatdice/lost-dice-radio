@@ -1,7 +1,7 @@
 import type { API, AmbientPalette, BrowserSelection, BrowserTab, BrowserTabId, Choice, TabSource, VoiceTarget } from '../shared/api';
 import { emptyLibrary, webURL, librarySchema, orderedRoot, rootKey, type Library, type RootEntry, type Track } from '../shared/library';
 import { adjacentIndex, moveRelative, type Edge } from '../shared/order';
-import { rutubeVideo, youtubeThumbnail, youtubeVideo } from '../shared/video';
+import { rutubeVideo, videoStartTime, youtubeThumbnail, youtubeVideo } from '../shared/video';
 import { AudioEngine, isInterrupted } from './audio';
 import { focusSortedItem, playlistDropZone, sortableRow, trackDropZone } from './sortable';
 const api: API = window.radio;
@@ -25,7 +25,7 @@ let page: typeof pages[number] = 'library';
 let opened = false;
 let currentURL = '';
 let currentTitle = '';
-let repeat = false;
+let repeat = localStorage.getItem('repeat-playlist') === 'on';
 let repeatOne = localStorage.getItem('repeat-one') === 'on';
 const webPreloadSeconds = 30;
 let fadeSeconds = 2;
@@ -42,6 +42,7 @@ let pendingTrack: string | undefined;
 let pendingQueueEntry: string | undefined;
 let pendingAutomatic = false;
 let triedBeforeEnd: string | undefined;
+const failedAfterEnd = new Set<string>();
 let seekPreview: number | undefined;
 let seekRequest = 0;
 let seekSource: HTMLAudioElement | TabSource | undefined;
@@ -152,7 +153,7 @@ async function persist() {
 }
 async function bounds() {
   const r = $('browser-slot').getBoundingClientRect();
-  const visible = page === 'browser' && opened && !$<HTMLDialogElement>('edit-dialog').open && !$<HTMLDialogElement>('playlist-properties').open;
+  const visible = page === 'browser' && opened && !document.querySelector('dialog[open]');
   await api.browserBounds({ x: Math.max(0, Math.round(r.x)), y: Math.max(0, Math.round(r.y)), width: Math.floor(r.width), height: Math.floor(r.height), visible });
 }
 function showPage(next: typeof pages[number]) {
@@ -326,39 +327,90 @@ click('rename-folder', () => {
   const folder = library.folders?.find(folder => folder.id === openFolder);
   if (folder) edit('Название папки', folder.title, null, async title => { folder.title = title; await persist(); });
 });
-click('delete-folder', async () => {
-  if (!openFolder || !confirm('Удалить папку? Плейлисты вернутся в общий список.')) return;
-  library.folders = library.folders?.filter(folder => folder.id !== openFolder);
-  for (const playlist of library.playlists) if (playlist.folderId === openFolder) delete playlist.folderId;
-  openFolder = undefined;
-  await persist();
+const deleteDialog = $<HTMLDialogElement>('delete-dialog');
+let deleteTarget: RootEntry | undefined;
+function getCollectionItem(entry: RootEntry): Library['playlists'][number] | NonNullable<Library['folders']>[number] | undefined {
+  return entry.kind === 'folder'
+    ? library.folders?.find(item => item.id === entry.id)
+    : library.playlists.find(item => item.id === entry.id);
+}
+function askDelete(entry: RootEntry) {
+  const item = getCollectionItem(entry);
+  if (!item) return;
+  const folder = entry.kind === 'folder';
+  deleteTarget = entry;
+  deleteDialog.returnValue = '';
+  $('delete-title').textContent = `Удалить ${folder ? 'папку' : 'плейлист'} «${item.title}»?`;
+  $('delete-description').textContent = folder ? 'Плейлисты вернутся в общий список.' : 'Аудиофайлы останутся на диске.';
+  deleteDialog.showModal();
+  void bounds();
+}
+deleteDialog.addEventListener('close', () => {
+  const target = deleteTarget;
+  deleteTarget = undefined;
+  void bounds();
+  if (target && deleteDialog.returnValue === 'delete') void run(() => deleteCollectionItem(target));
 });
+async function deleteCollectionItem(entry: RootEntry) {
+  const { id, kind } = entry;
+  if (kind === 'folder') {
+    library.folders = library.folders?.filter(folder => folder.id !== id);
+    for (const playlist of library.playlists) if (playlist.folderId === id) delete playlist.folderId;
+    if (openFolder === id) openFolder = undefined;
+  } else {
+    library.playlists = library.playlists.filter(playlist => playlist.id !== id);
+    if (playingPlaylist === id && audio.file) audio.file.loop = false;
+    if (selected === id) selected = undefined;
+  }
+  await persist();
+  if (audio.ended) advance(true);
+  button('create-playlist').focus({ preventScroll: true });
+}
+click('delete-folder', () => { if (openFolder) askDelete({ kind: 'folder', id: openFolder }); });
 const properties = $<HTMLDialogElement>('playlist-properties');
-click('style-playlist', () => {
-  const playlist = library.playlists.find(item => item.id === selected);
-  if (!playlist) return;
-  choices('playlist-folder', library.folders?.map(folder => ({ id: folder.id, name: folder.title })) ?? [], 'Без папки');
-  select('playlist-folder').value = playlist.folderId ?? '';
-  input('custom-color').checked = Boolean(playlist.color);
-  input('playlist-color').value = playlist.color ?? '#7f3fe4';
-  input('playlist-color').disabled = !playlist.color;
+let propertiesTarget: RootEntry | undefined;
+function editProperties(entry: RootEntry) {
+  const item = getCollectionItem(entry);
+  if (!item) return;
+  propertiesTarget = entry;
+  const playlist = 'tracks' in item;
+  $('properties-title').textContent = playlist ? 'Цвет и папка' : 'Цвет папки';
+  $('properties-folder-label').hidden = !playlist;
+  if (playlist) {
+    choices('playlist-folder', library.folders?.map(folder => ({ id: folder.id, name: folder.title })) ?? [], 'Без папки');
+    select('playlist-folder').value = item.folderId ?? '';
+  }
+  input('custom-color').checked = Boolean(item.color);
+  input('playlist-color').value = item.color ?? '#7f3fe4';
+  input('playlist-color').disabled = !item.color;
+  input('playlist-color').setAttribute('aria-label', playlist ? 'Цвет плейлиста' : 'Цвет папки');
   properties.showModal();
   void bounds();
-});
+}
+click('style-folder', () => { if (openFolder) editProperties({ kind: 'folder', id: openFolder }); });
+click('style-playlist', () => { if (selected) editProperties({ kind: 'playlist', id: selected }); });
 input('custom-color').onchange = () => { input('playlist-color').disabled = !input('custom-color').checked; };
 click('properties-cancel', () => properties.close());
-properties.addEventListener('close', () => void bounds());
+properties.addEventListener('close', () => { propertiesTarget = undefined; void bounds(); });
 $('properties-form').addEventListener('submit', event => {
   event.preventDefault();
   void run(async () => {
-    const playlist = library.playlists.find(item => item.id === selected);
-    if (!playlist) return properties.close();
-    playlist.color = input('custom-color').checked ? input('playlist-color').value : undefined;
-    playlist.folderId = select('playlist-folder').value || undefined;
-    openFolder = playlist.folderId;
+    const entry = propertiesTarget;
+    const item = entry && getCollectionItem(entry);
+    if (!entry || !item) return properties.close();
+    const fromDetail = entry.kind === 'playlist' && selected === entry.id;
+    item.color = input('custom-color').checked ? input('playlist-color').value : undefined;
+    if ('tracks' in item) {
+      item.folderId = select('playlist-folder').value || undefined;
+      if (fromDetail) openFolder = item.folderId;
+    }
     await persist();
     properties.close();
-    button('add-files').focus();
+    if (fromDetail) button('add-files').focus();
+    else {
+      button('create-playlist').focus({ preventScroll: true });
+      focusSortedItem(openFolder ? `folder:${openFolder}` : 'library-root', openFolder ? entry.id : rootKey(entry));
+    }
   });
 });
 for (const name of pages) click(`nav-${name}`, () => showPage(name));
@@ -429,7 +481,10 @@ function pruneQueue() {
   const ids = new Set(library.playlists.flatMap(playlist => playlist.tracks.map(track => track.id)));
   const entries = queue.filter(entry => ids.has(entry.trackId));
   if (entries.length !== queue.length) { queue = entries; storeQueue(); }
-  if (pendingTrack && !ids.has(pendingTrack)) cancelPendingTrack();
+  if (pendingTrack && !ids.has(pendingTrack)) {
+    cancelPendingTrack();
+    resetAutomaticAdvance();
+  }
 }
 function restoreQueue() {
   try {
@@ -554,9 +609,10 @@ function render() {
     const isFolder = entry.kind === 'folder';
     const playlist = isFolder ? undefined : playlists.get(entry.id);
     const item = playlist ?? folders.get(entry.id)!;
-    const card = el('button', `collection-item${isFolder ? ' folder-item' : ''}`);
-    const color = playlist?.color;
-    if (color) { card.setAttribute('data-colored', ''); card.style.setProperty('--playlist-color', color); }
+    const card = el('div', `collection-item collection-row${isFolder ? ' folder-item' : ''}`);
+    const open = el('button', 'collection-open');
+    const color = item.color;
+    if (color) { card.setAttribute('data-colored', ''); card.style.setProperty('--collection-color', color); }
     const copy = el('span', 'item-copy');
     const count = counts.get(item.id);
     copy.append(el('strong', '', item.title), el('small', '', playlist ? trackCount(playlist.tracks.length) : count ? `Плейлисты: ${count}` : 'Пустая папка'));
@@ -567,15 +623,21 @@ function render() {
     icon.setAttribute('aria-hidden', 'true');
     const arrow = el('span', 'item-arrow', '›');
     arrow.setAttribute('aria-hidden', 'true');
-    card.append(grip, icon, copy, arrow);
-    card.onclick = () => {
+    open.append(grip, icon, copy, arrow);
+    open.onclick = () => {
       if (isFolder) openFolder = item.id;
       else selected = item.id;
       render();
       button(isFolder ? 'folders-back' : 'library-back').focus();
     };
+    const style = isFolder ? 'Цвет папки…' : 'Цвет и папка…';
+    const remove = isFolder ? 'Удалить папку…' : 'Удалить плейлист…';
+    card.append(open, itemMenu(`Действия с ${isFolder ? 'папкой' : 'плейлистом'} «${item.title}»`,
+      smallButton(style, style, () => editProperties(entry)),
+      smallButton(remove, remove, () => askDelete(entry), 'danger')
+    ));
     const sortItem = { group: folder ? `folder:${folder.id}` : 'library-root', id: folder ? entry.id : rootKey(entry), playlistId: playlist?.id };
-    sortableRow(card, card, sortItem, (source, target, edge) => run(() => folder
+    sortableRow(card, open, sortItem, (source, target, edge) => run(() => folder
       ? moveFolderPlaylist(folder.id, source.id, target, edge)
       : moveRoot(source.id, target, edge)), {
         dropPlaylist: isFolder ? id => run(() => putPlaylistInFolder(id, item.id)) : undefined,
@@ -647,7 +709,7 @@ click('add-web', () => {
   }, true);
 });
 click('rename-playlist', () => { const p = library.playlists.find(p => p.id === selected); if (p) edit('Название плейлиста', p.title, null, async title => { p.title = title; await persist(); }); });
-click('delete-playlist', async () => { if (!confirm('Удалить плейлист из медиатеки? Аудиофайлы останутся на диске.')) return; if (playingPlaylist === selected) await stop(); library.playlists = library.playlists.filter(p => p.id !== selected); selected = undefined; await persist(); });
+click('delete-playlist', () => { if (selected) askDelete({ kind: 'playlist', id: selected }); });
 function addBookmark(title = '', url = '') { edit('Сохранить закладку', title, url, async (title, url) => { library.bookmarks.push({ id: crypto.randomUUID(), title, url, icon: '' }); await persist(); }); }
 click('new-bookmark', () => addBookmark()); click('bookmark-current', () => addBookmark(currentTitle || currentURL, currentURL));
 click('import', async () => { await stop(); const result = await api.importLibrary(); if (result) { library = result.library; render(); toast(['Медиатека импортирована.', ...result.warnings].join(' ')); } });
@@ -809,6 +871,7 @@ function cancelPendingTrack() {
 function resetAutomaticAdvance() {
   if (pendingAutomatic) cancelPendingTrack();
   triedBeforeEnd = undefined;
+  failedAfterEnd.clear();
 }
 async function enableBrowserSound(source: BrowserTabId) {
   const ticket = ++requestId;
@@ -858,6 +921,8 @@ async function playTrack(playlistId: string, track: string, automatic = false, q
   const playlist = library.playlists.find(p => p.id === playlistId);
   const item = playlist?.tracks.find(t => t.id === track);
   if (!item || !playlist || (pendingTrack === track && pendingQueueEntry === queueId && (automatic || !pendingAutomatic))) return;
+  const startedAfterEnd = audio.ended || !audio.hasSource;
+  if (!automatic) failedAfterEnd.clear();
   const ticket = ++requestId;
   audio.cancelPending();
   pendingTrack = track;
@@ -867,23 +932,35 @@ async function playTrack(playlistId: string, track: string, automatic = false, q
   $('player-pending').hidden = false;
   updateTransportAvailability();
   try {
+    if (automatic && repeatOne && item.id === playing && audio.ended && audio.canSeek) {
+      try {
+        await audio.seekTo(item.kind === 'file' ? 0 : videoStartTime(item.url));
+        if (ticket !== requestId) return;
+        await audio.control('play');
+        if (ticket === requestId) {
+          triedBeforeEnd = undefined;
+          failedAfterEnd.clear();
+        }
+        return;
+      } catch {
+        if (ticket !== requestId) return;
+        // Reload a source if its player no longer supports seeking back.
+      }
+    }
     if (item.kind === 'web') {
       const fade = fadeSeconds;
       await audio.playWeb(youtubeVideo(item.url)?.href ?? item.url, fadeSeconds, () => {
         const { time, duration } = audio.position;
         return automatic && audio.playing && Number.isFinite(duration) && duration > 0 ? Math.max(0, duration - time - fade) : 0;
       });
-    } else {
-      const url = await api.media(item.id);
-      if (ticket !== requestId) return;
-      await audio.playFile(url, fadeSeconds);
-    }
+    } else await audio.playFile(item.id, fadeSeconds);
     if (ticket !== requestId) return;
     playing = item.id;
     playingPlaylist = playlist.id;
     playingQueueEntry = queueId;
     triedBeforeEnd = undefined;
-    if (audio.file) audio.file.loop = repeatOne;
+    failedAfterEnd.clear();
+    if (audio.file) audio.file.loop = repeatOne && Boolean(findTrack(item.id));
     void colorPlayback(item);
     if (item.kind === 'web' && typeof audio.tab === 'number') {
       await api.presentDeck({ id: audio.tab, title: item.title, select: !automatic || page !== 'browser' });
@@ -894,16 +971,24 @@ async function playTrack(playlistId: string, track: string, automatic = false, q
     render();
   } catch (error) {
     if (ticket === requestId && !isInterrupted(error)) {
+      if (automatic && (audio.ended || !audio.hasSource) && (startedAfterEnd || !repeatOne || track !== playing)) {
+        failedAfterEnd.add(queueId ?? track);
+      }
       const message = error instanceof Error ? error.message : 'Источник недоступен';
       toast(item.kind === 'web' ? `Видео не переключилось. ${message}` : message);
     }
   } finally {
-    if (ticket === requestId) { clearPending(); updateSourceUI(); }
+    if (ticket === requestId) {
+      clearPending();
+      updateSourceUI();
+      if (audio.ended || (automatic && !audio.hasSource)) advance(true);
+    }
   }
 }
-function targetTrack(direction: -1 | 1, wrap: boolean): Playable | undefined {
+function targetTrack(direction: -1 | 1, wrap: boolean, skip?: ReadonlySet<string>): Playable | undefined {
   if (playingQueueEntry) {
-    const position = adjacentIndex(queue.findIndex(entry => entry.id === playingQueueEntry), queue.length, direction, wrap);
+    const position = adjacentIndex(queue.findIndex(entry => entry.id === playingQueueEntry), queue.length, direction, wrap,
+      index => !skip?.has(queue[index].id));
     const entry = position === undefined ? undefined : queue[position];
     const item = entry && findTrack(entry.trackId);
     if (entry && item) return { ...item, queueId: entry.id };
@@ -911,7 +996,8 @@ function targetTrack(direction: -1 | 1, wrap: boolean): Playable | undefined {
   }
   const playlist = library.playlists.find(p => p.id === playingPlaylist);
   if (!playlist) return;
-  const position = adjacentIndex(playlist.tracks.findIndex(track => track.id === playing), playlist.tracks.length, direction, wrap);
+  const position = adjacentIndex(playlist.tracks.findIndex(track => track.id === playing), playlist.tracks.length, direction, wrap,
+    index => !skip?.has(playlist.tracks[index].id));
   if (position !== undefined) return { playlist, track: playlist.tracks[position] };
 }
 async function step(direction: -1 | 1) {
@@ -920,10 +1006,11 @@ async function step(direction: -1 | 1) {
 }
 function advance(ended: boolean) {
   if (!playing || pendingTrack || (!ended && seekPreview !== undefined)) return;
-  if (repeatOne && audio.file) return;
   const current = playingQueueEntry ?? playing;
   const item = repeatOne ? findTrack(playing) : undefined;
-  const next = item ? { ...item, queueId: playingQueueEntry } : targetTrack(1, playingQueueEntry ? queueRepeat : repeat);
+  if (item && audio.file && !ended) return;
+  const next = item ? failedAfterEnd.has(current) ? undefined : { ...item, queueId: playingQueueEntry }
+    : targetTrack(1, playingQueueEntry ? queueRepeat : repeat, failedAfterEnd);
   if (!next) { if (ended) void run(stop); return; }
   if (!ended) {
     const { time: position, duration } = audio.position;
@@ -940,6 +1027,7 @@ async function stop() {
   playing = undefined;
   playingPlaylist = undefined;
   playingQueueEntry = undefined;
+  failedAfterEnd.clear();
   void colorPlayback();
   suppressBrowserCapture = true;
   try {
@@ -976,12 +1064,17 @@ function toggleQueueRepeat() {
 click('stop', stop); click('next', () => step(1)); click('prev', () => step(-1));
 click('repeat', () => {
   if (playingQueueEntry) toggleQueueRepeat();
-  else { repeat = !repeat; resetAutomaticAdvance(); updateTransportAvailability(); }
+  else {
+    repeat = !repeat;
+    localStorage.setItem('repeat-playlist', repeat ? 'on' : 'off');
+    resetAutomaticAdvance();
+    updateTransportAvailability();
+  }
 });
 click('repeat-one', () => {
   repeatOne = !repeatOne;
   localStorage.setItem('repeat-one', repeatOne ? 'on' : 'off');
-  if (audio.file) audio.file.loop = repeatOne;
+  if (audio.file) audio.file.loop = repeatOne && Boolean(playing && findTrack(playing));
   resetAutomaticAdvance();
   updateTransportAvailability();
 });

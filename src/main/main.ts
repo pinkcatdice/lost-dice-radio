@@ -132,12 +132,16 @@ async function start() {
     try { callback({ video: target.mainFrame, audio: target.mainFrame, enableLocalEcho: false }); }
     catch { callback({}); }
   });
+  // Keep the active stream readable across range requests even when its library entry is deleted.
+  const mediaSources = new Map<string, string>();
+  win.webContents.on('did-start-navigation', details => {
+    if (details.isMainFrame && !details.isSameDocument) mediaSources.clear();
+  });
+  win.webContents.on('render-process-gone', () => mediaSources.clear());
   trusted.protocol.handle('ldc-media', async request => {
-    const u = new URL(request.url);
-    const id = decodeURIComponent(u.pathname.slice(1));
-    const t = storage.library.playlists.flatMap(p => p.tracks).find(t => t.id === id && t.kind === 'file');
-    if (u.hostname !== 'track' || !t) return new Response('Not found', { status: 404 });
-    try { return await localMedia(request, fileURLToPath(t.url)); }
+    const file = mediaSources.get(request.url);
+    if (!file) return new Response('Not found', { status: 404 });
+    try { return await localMedia(request, file); }
     catch { return new Response('File unavailable', { status: 404 }); }
   });
   discord = new DiscordOutput(s => { if (!win.isDestroyed()) win.webContents.send('status', s); });
@@ -164,9 +168,13 @@ async function start() {
     return selected.filePaths.map(p => ({ id: crypto.randomUUID(), title: path.basename(p), url: pathToFileURL(p).href, kind: 'file' }));
   });
   handle('media', (id: string) => {
-    if (!storage.library.playlists.some(p => p.tracks.some(t => t.id === id && t.kind === 'file'))) throw Error('Неизвестный трек');
-    return `ldc-media://track/${encodeURIComponent(id)}`;
+    const track = storage.library.playlists.flatMap(playlist => playlist.tracks).find(track => track.id === id && track.kind === 'file');
+    if (!track) throw Error('Неизвестный трек');
+    const url = `ldc-media://track/${crypto.randomUUID()}`;
+    mediaSources.set(url, fileURLToPath(track.url));
+    return url;
   });
+  handle('media-release', (url: string) => { mediaSources.delete(url); });
   handle('import', async () => {
     const result = await dialog.showOpenDialog(win, { title: 'Импорт Lost Dice / срезов Kenku', properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] });
     if (result.canceled) return null;

@@ -71,6 +71,7 @@
                 <summary aria-label="Действия с папкой" title="Действия с папкой"></summary>
                 <div class="menu-content">
                   <button id="rename-folder">Переименовать папку…</button>
+                  <button id="style-folder">Цвет папки…</button>
                   <button id="delete-folder" class="danger">Удалить папку…</button>
                 </div>
               </details>
@@ -262,12 +263,22 @@
   <dialog id="playlist-properties" aria-labelledby="properties-title">
     <form id="properties-form">
       <h2 id="properties-title">Цвет и папка</h2>
-      <label>Папка<select id="playlist-folder"></select></label>
+      <label id="properties-folder-label">Папка<select id="playlist-folder"></select></label>
       <div class="row playlist-color-picker">
         <label class="check"><input id="custom-color" type="checkbox"> Свой цвет</label>
         <input id="playlist-color" type="color" value="#7f3fe4" aria-label="Цвет плейлиста">
       </div>
       <div class="row end"><button id="properties-cancel" type="button">Отмена</button><button class="primary" type="submit">Сохранить</button></div>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <form method="dialog">
+      <h2 id="delete-title"></h2>
+      <p id="delete-description" class="muted"></p>
+      <div class="row end">
+        <button type="submit" value="cancel" autofocus>Отмена</button>
+        <button type="submit" value="delete" class="danger">Удалить</button>
+      </div>
     </form>
   </dialog>
   <script src="app.js"></script>

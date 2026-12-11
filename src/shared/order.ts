@@ -15,9 +15,12 @@ export function moveRelative<T>(items: readonly T[], key: (item: T) => string, f
   return result;
 }
 
-export function adjacentIndex(index: number, length: number, direction: -1 | 1, repeat: boolean): number | undefined {
+export function adjacentIndex(index: number, length: number, direction: -1 | 1, repeat: boolean, accept: (index: number) => boolean = () => true): number | undefined {
   if (index < 0 || index >= length) return;
-  const target = index + direction;
-  if (target >= 0 && target < length) return target;
-  if (repeat) return direction === 1 ? 0 : length - 1;
+  for (let distance = 1; distance <= length; distance++) {
+    const target = index + direction * distance;
+    if (!repeat && (target < 0 || target >= length)) return;
+    const candidate = (target + length) % length;
+    if (accept(candidate)) return candidate;
+  }
 }

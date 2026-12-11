@@ -5,6 +5,7 @@ type Source = {
   gain: GainNode;
   input: AudioNode;
   file?: HTMLAudioElement;
+  mediaURL?: string;
   tab?: TabSource;
   stream?: MediaStream;
   paused: boolean;
@@ -66,7 +67,8 @@ export class AudioEngine {
     const state = this.active?.state;
     return { time: file?.currentTime ?? state?.time ?? 0, duration: file?.duration ?? state?.duration ?? 0 };
   }
-  get playing() { return this.active ? !(this.active.file?.paused ?? this.active.paused) && !(this.active.file?.ended ?? this.active.state?.ended) : false; }
+  get ended() { return Boolean(this.active?.file?.ended ?? this.active?.state?.ended); }
+  get playing() { return Boolean(this.active && !(this.active.file?.paused ?? this.active.paused) && !this.ended); }
   get hasSource() { return Boolean(this.active); }
   get browserAudible() { return performance.now() - this.lastBrowserAudio < 650; }
   get canSeek() { return Boolean(this.file?.seekable.length || this.active?.state?.seekable); }
@@ -139,6 +141,7 @@ export class AudioEngine {
       source.file.removeAttribute('src');
       source.file.load();
     }
+    if (source.mediaURL) await window.radio.releaseMedia(source.mediaURL).catch(() => {});
     source.stream?.getTracks().forEach(track => { track.onended = null; track.stop(); });
     if (typeof source.tab === 'number') await window.radio.closeDeck(source.tab).catch(() => {});
   }
@@ -220,7 +223,7 @@ export class AudioEngine {
     } finally { this.polling = false; }
   }
 
-  async playFile(url: string, seconds: number) {
+  async playFile(id: string, seconds: number) {
     return this.change(async signal => {
       const file = new Audio();
       file.crossOrigin = 'anonymous';
@@ -232,7 +235,9 @@ export class AudioEngine {
       file.onended = () => { if (this.active === source) this.onEnded(); };
       file.onerror = () => { if (this.active === source) this.lostCapture(source); };
       try {
-        file.src = url;
+        source.mediaURL = await window.radio.media(id);
+        signal.throwIfAborted();
+        file.src = source.mediaURL;
         await within(file.play(), signal, 12000, 'Файл не удалось подготовить');
         return source;
       } catch (error) {

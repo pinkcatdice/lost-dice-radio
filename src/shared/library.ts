@@ -16,10 +16,11 @@ export const mediaURL = z.string().max(8192).refine(v => {
   } catch { return false; }
 }, 'Неподдерживаемый адрес аудио (сетевые файловые пути запрещены)');
 export const trackSchema = z.object({ id, title, url: mediaURL, kind: z.enum(['file', 'web']) }).refine(t => (t.kind === 'file') === t.url.startsWith('file:'), 'Тип источника не соответствует адресу');
-export const playlistSchema = z.object({ id, title, background: z.string().max(1000).default(''), tracks: z.array(trackSchema).max(10000), color: z.string().regex(/^#[0-9a-f]{6}$/i).optional(), folderId: id.optional() });
+const color = z.string().regex(/^#[0-9a-f]{6}$/i).optional();
+export const playlistSchema = z.object({ id, title, background: z.string().max(1000).default(''), tracks: z.array(trackSchema).max(10000), color, folderId: id.optional() });
 export const bookmarkSchema = z.object({ id, title, url: webURL, icon: z.string().max(8192).default('') });
 const rootEntrySchema = z.object({ kind: z.enum(['folder', 'playlist']), id });
-export const librarySchema = z.object({ version: z.literal(1), playlists: z.array(playlistSchema).max(1000), bookmarks: z.array(bookmarkSchema).max(10000), folders: z.array(z.object({ id, title })).max(1000).optional(), rootOrder: z.array(rootEntrySchema).max(2000).optional() }).superRefine((v, ctx) => {
+export const librarySchema = z.object({ version: z.literal(1), playlists: z.array(playlistSchema).max(1000), bookmarks: z.array(bookmarkSchema).max(10000), folders: z.array(z.object({ id, title, color })).max(1000).optional(), rootOrder: z.array(rootEntrySchema).max(2000).optional() }).superRefine((v, ctx) => {
   const folders = new Set(v.folders?.map(folder => folder.id));
   for (const ids of [v.playlists.map(p => p.id), v.bookmarks.map(b => b.id), v.playlists.flatMap(p => p.tracks.map(t => t.id)), v.folders?.map(folder => folder.id) ?? []]) {
     if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Повторяющиеся ID' });
